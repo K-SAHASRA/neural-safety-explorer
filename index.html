@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neural Safety Explorer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="hero">
+      <div>
+        <p class="eyebrow">Presentation Demo</p>
+        <h1>Neural Safety Explorer</h1>
+        <p class="hero-copy">
+          Give an input, inspect how it moves through the network, and see whether the
+          allowed perturbation region is certifiably safe.
+        </p>
+      </div>
+      <div class="hero-stats">
+        <div class="stat">
+          <span>Model</span>
+          <strong>2 → 4 → 3 → 2 MLP</strong>
+        </div>
+        <div class="stat">
+          <span>Verifier</span>
+          <strong>Interval bounds + search</strong>
+        </div>
+      </div>
+    </header>
+
+    <main class="dashboard">
+      <section class="panel controls-panel">
+        <div class="panel-header">
+          <h2>Input Controls</h2>
+          <button id="randomizeBtn" class="ghost-button">Random Example</button>
+        </div>
+
+        <label class="control">
+          <span>x₁</span>
+          <input id="x1" type="range" min="-3" max="3" step="0.01" value="0.85" />
+          <output id="x1Value">0.85</output>
+        </label>
+
+        <label class="control">
+          <span>x₂</span>
+          <input id="x2" type="range" min="-3" max="3" step="0.01" value="0.20" />
+          <output id="x2Value">0.20</output>
+        </label>
+
+        <label class="control">
+          <span>ε perturbation</span>
+          <input id="epsilon" type="range" min="0.05" max="1.2" step="0.01" value="0.45" />
+          <output id="epsilonValue">0.45</output>
+        </label>
+
+        <div class="quick-actions">
+          <button class="quick-chip" data-point="-1.40,1.20,0.35">Clearly Safe</button>
+          <button class="quick-chip" data-point="0.85,0.20,0.45">Borderline</button>
+          <button class="quick-chip" data-point="1.55,-0.10,0.55">Unsafe</button>
+        </div>
+
+        <div class="legend-card">
+          <h3>How to use in class</h3>
+          <p>Move the sliders or click directly on the plot to change the input point.</p>
+          <p>Increase ε to show how the certified region grows until a counterexample appears.</p>
+        </div>
+      </section>
+
+      <section class="panel plot-panel">
+        <div class="panel-header">
+          <h2>Decision Boundary Slice</h2>
+          <span class="panel-note">2D feature space around the chosen input</span>
+        </div>
+        <canvas id="boundaryCanvas" width="720" height="520" aria-label="Decision boundary plot"></canvas>
+        <div class="plot-caption">
+          <span class="swatch class-a"></span>Class A
+          <span class="swatch class-b"></span>Class B
+          <span class="swatch epsilon-box"></span>Allowed input region
+          <span class="swatch bad-point"></span>Found counterexample
+        </div>
+      </section>
+
+      <section class="panel verdict-panel">
+        <div class="panel-header">
+          <h2>Safety Verdict</h2>
+        </div>
+        <div id="verdictCard" class="verdict-card unknown">
+          <p class="verdict-label">Status</p>
+          <h3 id="verdictTitle">Unknown</h3>
+          <p id="verdictReason">
+            The bounds are not yet enough to certify the perturbation region.
+          </p>
+        </div>
+
+        <div class="metric-grid">
+          <div class="metric">
+            <span>Predicted class</span>
+            <strong id="predictedClass">A</strong>
+          </div>
+          <div class="metric">
+            <span>Margin</span>
+            <strong id="marginValue">0.00</strong>
+          </div>
+          <div class="metric">
+            <span>Certified lower margin</span>
+            <strong id="marginLower">0.00</strong>
+          </div>
+          <div class="metric">
+            <span>Search result</span>
+            <strong id="searchStatus">No adversarial point found</strong>
+          </div>
+        </div>
+
+        <div class="logits">
+          <h3>Output logits</h3>
+          <div id="logitBars" class="bar-list"></div>
+        </div>
+      </section>
+
+      <section class="panel layers-panel">
+        <div class="panel-header">
+          <h2>Layer Inspector</h2>
+          <span class="panel-note">Actual activations and propagated bounds</span>
+        </div>
+        <div class="network-shell">
+          <div class="network-header">
+            <h3>Network View</h3>
+            <span class="panel-note">Blue/orange = class tendency, green = stable active, amber = unstable</span>
+          </div>
+          <div id="networkGraph" class="network-graph" aria-label="Network layer graph"></div>
+          <div id="nodeDetail" class="node-detail" aria-live="polite"></div>
+        </div>
+        <div id="layerCards" class="layer-cards"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
